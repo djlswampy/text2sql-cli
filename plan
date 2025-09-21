@@ -122,3 +122,6 @@ text2sql 모델을 활용한 cli 쿼리문 작성 툴 제작 프로젝트
           ├── __init__.py
           ├── sql_parser.py   # SQL 파싱 유틸
           └── history.py      # 쿼리 히스토리 관리
+
+
+

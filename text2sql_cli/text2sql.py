@@ -1,13 +1,15 @@
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from prompt import create_text_to_sql_prompt
 
 
 class Text2SQLGenerator:
     """
-    Text-to-SQL 변환을 위한 쿼리  클래스
+    자연어 기반 쿼리 생성기 클래스
     """
-
-    def __init__(self, model_path: str = "thenewth/EXAONE-4-2B-text2sql", verbose: bool = False):
+    model_path = "thenewth/EXAONE-4-2B-text2sql"
+    # model_path = "LGAI-EXAONE/EXAONE-4.0-1.2B"
+    def __init__(self, model_path: str = model_path, verbose: bool = False):
         """
         Text2SQLGenerator 초기화
 
@@ -48,19 +50,20 @@ class Text2SQLGenerator:
 
         return model, tokenizer
 
-    def generate(self, prompt: str, max_new_tokens: int = 200) -> str:
+    def generate(self, db_type: str, schema: str, question: str, max_new_tokens: int = 1000) -> str:
         """
         주어진 프롬프트를 사용하여 SQL 쿼리를 생성
 
         Args:
-            prompt (str): SQL 쿼리를 생성하기 위한 텍스트 프롬프트
-            max_new_tokens (int): 생성할 최대 토큰 수
+            db_type (str): DB 유형 (ex. "mysql", "postgresql")
+            schema (str): DB 스키마 정보
+            question (str): SQL 쿼리를 생성하기 위해 유저가 입력한 프롬프트
+            max_new_tokens (int): 생성할 최대 토큰 수. 기본 1000 토큰
 
         Returns:
             str: 생성된 SQL 쿼리
         """
-        if self.verbose:
-            print(f"SQL 생성 중: {prompt}")
+        prompt = create_text_to_sql_prompt(db_type, schema, question)
 
         # 입력 프롬프트를 토크나이즈하고 선택한 디바이스로 이동
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
@@ -76,11 +79,17 @@ class Text2SQLGenerator:
 
         # 생성된 토큰을 문자열로 디코딩
         generated_text = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
-    
-        # todo : 출력값에서 쿼리 부분을 <sql> 태그로 감싸서 반환하도록 프롬프트 엔지니어링
-        # todo : 만약 <sql> 태그가 제대로 반영되지 않는 경우 파인튜닝 고려
-        # 입력 프롬프트 부분을 제거하고 생성된 부분만 반환
-        sql_query = generated_text
 
+        if self.verbose:
+            print(f"Generated Text: {generated_text}")
+
+        # [sql]태그 이후의 텍스트를 SQL 쿼리로 추출
+        if "[sql]" in generated_text:
+            sql_query = generated_text.split("[sql]")[1].strip()
+        else:
+            sql_query = "SQL 쿼리를 생성하지 못했습니다."
+
+        if self.verbose:
+            print(f"sql_query: {sql_query}")
         return sql_query
-
+    
