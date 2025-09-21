@@ -1,7 +1,15 @@
 [project]
 name = "text2sql-cli"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI tool for converting natural language to SQL queries using transformer models"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "typer[all]>=0.9.0",
+    "torch>=2.0.0",
+    "transformers>=4.30.0",
+    "rich>=13.0.0"
+]
+
+[project.scripts]
+text2sql = "text2sql_cli.main:app"

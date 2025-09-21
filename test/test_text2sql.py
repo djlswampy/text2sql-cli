@@ -8,6 +8,7 @@ def check_device() -> torch.device:
     print(f"사용 디바이스: {device}")
     return device
 
+
 def model_load(model_path: str, device: str) -> tuple[AutoModelForCausalLM, AutoTokenizer]:
     """
     모델과 토크나이저를 로드하고, 모델을 선택한 디바이스로 이동 (GPU 또는 CPU)
@@ -26,6 +27,7 @@ def model_load(model_path: str, device: str) -> tuple[AutoModelForCausalLM, Auto
     model = model.to(device)
     return model, tokenizer
 
+
 def text_to_sql(
     model: AutoModelForCausalLM,
     tokenizer: AutoTokenizer,
@@ -40,7 +42,7 @@ def text_to_sql(
         tokenizer (AutoTokenizer): 로드된 토크나이저
         device (torch.device): 사용 가능한 디바이스 (GPU 또는 CPU)
         prompt (str): SQL 쿼리를 생성하기 위한 텍스트 프롬프트
-    
+
     Returns:
         str: 생성된 SQL 쿼리
     """
@@ -52,7 +54,8 @@ def text_to_sql(
     return tokenizer.decode(outputs[0], skip_special_tokens=True)
     # return tokenizer.decode(outputs[0], skip_special_tokens=True).split('<sql>')[1].split('</sql>')[0]
 
-# todo 모델 경로를 사용자가 직접 설정할 수 있도록 구현. (설정 안 하면 기본 경로가 적용되도록)
+
+# todo : 모델 경로를 사용자가 직접 설정할 수 있도록 구현. (설정 안 하면 기본 경로가 적용되도록)
 model_path = "thenewth/EXAONE-4-2B-text2sql"
 
 device = check_device()
