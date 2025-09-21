@@ -1,0 +1,124 @@
+text2sql 모델을 활용한 cli 쿼리문 작성 툴 제작 프로젝트
+
+기획
+- 뭘 만들 건지?
+	- 오픈소스 llm 모델을 활용하여 자연어로 빠르게 쿼리를 작성해주는 도구 제작
+- 목적
+	- 파이썬 숙련도 올리기
+	- 실제로 사용할 수 있는 오픈소스 툴을 만들어 보는 경험 해보기 (PyPI에 업로드)
+- 사용 기술
+	- 언어
+		- python
+	- llm
+		- exaone-text2sql
+			- 한국어 모델이고 text2sql 모델로 튜닝된 거라 모델에 직접 손대지 않아도 됨
+	- llm 서빙 툴
+		- huggingface transformers 라이브러리
+		- 선정 이유
+			-  Ollama:
+				- ❌ PyPI 패키징시 별도 설치 단계 필요
+					- ollama는 별도의 데몬(서버)프로세스로 동작하고 어플리케이션에서는 ollama client를 설치해서 ollama 데몬과 통신하는 방식으로 구성됨
+			  - vLLM:
+				  - vLLM은 초당 수백 요청 처리하는 서비스용 고성능 프레임워크이고, CLI 도구에는 과도한 스펙
+			  - LangChain:
+				  - ❌ 불필요한 추상화 레이어(단순 추론만 필요한 상황이라 랭체인에서 제공하는 다양한 컴포넌트에 대한 필요성이 떨어짐)
+				  - ❌ 프로젝트 사이즈에 비해 무거운 의존성
+			  - 결론
+				  - 개인용 CLI 도구 + PyPI 배포 조건에서는 의존성 관리가 편하고 별도의 설치 스크립드 작성이나 서버 구축같은 추가적인 작업이 필요 없는 hugging face transformers 라이브러리가 가장 적합하다고 판단
+	- 라이브러리
+		- Typer
+			- cli 어플리케이션 개발 도구
+	- 사용 방식
+		- 초기 세팅
+			- 모델은 허깅페이스에서 자동으로 다운로드 받도록 설정
+			- DB 종류 선택 (DB에 따라 문법 차이 때문)
+				- 관계형 DB 몇 개를 선택지로 제공해서 사용자가 직접 선택 (sqlite, mysql, postgreql...)
+				- DB 종류 변경시 ts 
+					- ts set --type mysql
+			- 테이블 정보 입력
+				- 입력 정보
+					- 컬럼명
+					- 타입
+					- description
+				- 예시
+					- 테이블 추가: ts add "*테이블 생성 쿼리문*"
+					- 테이블 수정: ts update "*테이블 수정 쿼리문*"
+					- 테이블 삭제: ts update "*테이블 삭제 쿼리문*"
+			- 스키마 및 테이블 정보 조회
+				- 등록된 모든 스키마 조회: ts show -s (--schema)
+					- 모든 스키마 목록 조회 (스키마 이름과 해당 스키마에 포함된 테이블 이름 리스트)
+				- 특정 스키마 조회: ts show -s (--schema) "스키마 이름"
+					- 해당 스키마에 포함된 테이블 모든 정보 출력
+				- 테이블 조회: ts show -t "테이블 이름"
+					- 테이블 정보 출력
+	- 기능
+		- 자연어로 테이블 crud 쿼리문 작성
+		- 작성된 쿼리문은 따로 저장해서 history로 볼 수 있음
+	- 구현 방식(초안)
+		- 사용자가 입력한 스키마 및 테이블 정보는 로컬 db에 저장
+		- 사용자가 입력한 프롬프트와 테이블 정보에 따라서 db에서 적절한 데이터 조회 후 프롬프트에 추가
+		- DB에 따라 적절한 쿼리문을 작성해주도록 프롬프트에 DB 유형 정보 추가
+
+- db 정보 관리 파일 데이터 구조
+	- DB 구분 (태그, db 종류, comment)
+		- 스키마 1
+			- 테이블 1
+			- 테이블 2
+		- 스키마 2
+			- 테이블 1
+- 스키마 파일 수정 방식
+	"스키마 파일 손쉽게 생성/수정하는 방법들 방법 1: 대화형 스키마 생성기 (가장 사용자 친화적)
+		$ ts schema create
+		스키마를 생성합니다!
+		테이블 이름 : users
+		컬럼을 추가하세요
+		컬럼명 : 1d
+		타입 : int
+		(완료하려면 빈 줄):
+		추가 속성 (primary key, unique, not nulL 등): primary key 컬럼 명 : name
+		타입 : varchar
+		길이 : 100
+		컬럼명 : gender
+		타입 : varchar(10)
+		컬럼명 : created_at
+		타입 : datet ime
+		컬럼명 : [엔터 ]
+		외래키가 있나요? (y/n): n 다른 테이블을 추가하시겠습니까? (y/n): y 테이블 이름 : posts
+		컬럼명 : id
+		E?: int primary key
+		컬럼명 : user_id
+		타입 : int
+		외래키인가요? (y/n): y 참조 테이블 : users
+		참조 컬럼 : id
+		...
+		스키마가
+		~/.text2sql/schema.jsonoll
+		저장되었습니다!
+
+
+
+  text2sql-cli/
+  ├── pyproject.toml
+  ├── README.md
+  ├── main.py
+  └── text2sql_cli/
+      ├── __init__.py
+      ├── cli.py              # Typer CLI 인터페이스
+      ├── core/
+      │   ├── __init__.py
+      │   ├── t2s.py        # HuggingFace model 로딩/추론
+      │   ├── database.py     # SQLite 로컬 DB 관리
+      │   └── prompt.py       # 프롬프트 템플릿 관리
+      ├── commands/
+      │   ├── __init__.py
+      │   ├── config.py       # DB 타입 설정, 초기 설정
+      │   ├── schema.py       # 스키마/테이블 관리 (add, update, delete)
+      │   ├── show.py         # 스키마/테이블 조회
+      │   └── query.py        # 자연어 → SQL 변환
+      ├── models/
+      │   ├── __init__.py
+      │   └── schema.py       # 데이터 모델 정의 (Pydantic)
+      └── utils/
+          ├── __init__.py
+          ├── sql_parser.py   # SQL 파싱 유틸
+          └── history.py      # 쿼리 히스토리 관리
